@@ -196,6 +196,11 @@ if [[ -n "${DEVBOX_SHELL_ENABLED:-}" && -n "${DEVBOX_PROJECT_ROOT:-}" ]]; then
   precmd_functions+=(_strip_devbox_ps1_prefix)
 fi
 
+# --- Agent launches ------------------------------------------------------------------------
+agent_launch_hook="${XDG_CONFIG_HOME:-$HOME/.config}/agents/agent-launch.zsh"
+[[ -r "$agent_launch_hook" ]] && source "$agent_launch_hook"
+unset agent_launch_hook
+
 # --- Prompt (keep last) --------------------------------------------------------------
 if [[ "${TERM:-}" != "dumb" ]] && command -v starship >/dev/null 2>&1; then
   eval "$(starship init zsh)"
