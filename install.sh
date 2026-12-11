@@ -490,6 +490,7 @@ HOME_DOTFILES=(.zshrc)
 CONFIG_FILES=(
   ".config/ghostty/config"
   ".config/git/ignore"
+  ".config/rex/init.lua"
   ".config/starship.toml"
   ".config/vim/vimrc"
   ".config/wezterm/wezterm.lua"
