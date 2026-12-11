@@ -30,11 +30,12 @@ Re-running it is safe. It skips anything already installed or linked correctly, 
 Notes:
 - `~/.config/git/config` is generated from the repo's `.config/git/config` template rather than symlinked. Optional work/personal directories get their own `.gitconfig` and SSH key path.
 - Global-only setup can create `~/.ssh/id_ed25519`, but leaves key selection to SSH defaults.
-- `.config/ghostty/config`, `.config/git/ignore`, `.config/starship.toml`, `.config/vim/vimrc`, and `.config/wezterm/wezterm.lua` use native config paths.
+- `.config/ghostty/config`, `.config/git/ignore`, `.config/rex/init.lua`, `.config/starship.toml`, `.config/vim/vimrc`, and `.config/wezterm/wezterm.lua` use native config paths.
 - `.zshrc` uses platform-specific color aliases for GNU/Linux and macOS.
 - `.zshrc` enables Starship only when the `starship` command exists.
 - `.config/starship.toml` is the Pure preset plus a banner line above the prompt, shown as `repo-name (devbox)` when `.zshrc` detects a `devbox shell`.
 - `.config/wezterm/wezterm.lua` configures WezTerm with JetBrains Mono, Rose Pine, tabs, bell notifications, and pane dimming.
 - `.config/ghostty/config` configures Ghostty with JetBrains Mono, Rose Pine Moon, and `ctrl+a` prefixed split/tab keybinds.
+- `.config/rex/init.lua` gives Rex the same `ctrl+a` prefixed split/tab keybinds.
 - `--yes` needs Git identity env vars during initial setup, with `--setup-git`, or with `--setup-ssh`. On reruns, private key creation also needs `CREATE_SSH_KEYS=1`.
 - zsh is non-optional. The installer will stop if zsh is unavailable and will run `chsh` when your login shell is not zsh.
