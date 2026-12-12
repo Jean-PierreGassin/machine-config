@@ -20,7 +20,7 @@ This will:
 - Install Homebrew (macOS) or use apt (Linux/WSL)
 - Install zsh, vim, git, starship, and nvm
 - Check for a Nerd Font and warn when the prompt glyphs have nothing to render with
-- Symlink native config files into `~/.config`, and `~/.zshrc` into `$HOME`
+- Symlink native config files into `~/.config`, `~/.zshrc` into `$HOME`, and the status line into `~/.claude`
 - Generate `~/.config/git/config` from your prompted identity, with optional work/personal repo overrides
 - Offer to create missing SSH keys during initial setup, print public keys to copy, and never overwrite existing keys
 - Require zsh and set it as your login shell when needed
@@ -36,6 +36,7 @@ Notes:
 - `.config/starship.toml` is the Pure preset plus a banner line above the prompt, shown as `repo-name (devbox)` when `.zshrc` detects a `devbox shell`.
 - `.config/wezterm/wezterm.lua` configures WezTerm with JetBrains Mono, Rose Pine, tabs, bell notifications, and pane dimming.
 - `.config/ghostty/config` configures Ghostty with JetBrains Mono, Rose Pine Moon, and `ctrl+a` prefixed split/tab keybinds.
+- `.claude/statusline.sh` is the Claude Code status line: repository, branch, context use, cost and model. It needs `jq`, and `~/.claude/settings.json` has to name it: `"statusLine": {"type": "command", "command": "bash \"$HOME/.claude/statusline.sh\""}`.
 - `.config/rex/init.lua` gives Rex the same `ctrl+a` prefixed split/tab keybinds.
 - `--yes` needs Git identity env vars during initial setup, with `--setup-git`, or with `--setup-ssh`. On reruns, private key creation also needs `CREATE_SSH_KEYS=1`.
 - zsh is non-optional. The installer will stop if zsh is unavailable and will run `chsh` when your login shell is not zsh.
