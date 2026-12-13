@@ -41,10 +41,12 @@ rex.action{
   title = "New Agent",
   args  = { command = "string?" },
   run   = function(ctx, args)
+    local terminal = "com.superlogical.terminal"
+    local pane = rex.block.call(terminal, "process", { block_id = ctx.block_id }) or {}
     local _, err = rex.session.new_window{
       layout = rex.layout.block{
-        flavor  = "com.superlogical.terminal.shell",
-        options = { command = { args.command or "claude" }, cwd = os.getenv("HOME") .. "/repos" },
+        flavor  = terminal .. ".shell",
+        options = { command = { args.command or "claude" }, cwd = (pane.foreground or {}).cwd },
       },
     }
     if err ~= nil then error(err, 0) end
