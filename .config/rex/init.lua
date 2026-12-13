@@ -39,14 +39,22 @@ rex.bind("ctrl+a>9", "client.tab.goto", { index = 9 })
 rex.action{
   name  = "new_agent",
   title = "New Agent",
-  args  = { command = "string?" },
+  args  = { request = "string?", command = "string?" },
   run   = function(ctx, args)
     local terminal = "com.superlogical.terminal"
     local pane = rex.block.call(terminal, "process", { block_id = ctx.block_id }) or {}
+    local request, why = args.request, nil
+    if request == nil then
+      request, why = rex.ui.input{ title = "New chat", placeholder = "What should it do?", confirm = "Start" }
+    end
+    if why == "cancelled" or why == "timeout" then return end
+    if request == nil then error("No text box: " .. tostring(why), 0) end
+    local command = { args.command or "claude" }
+    if request:match("%S") then command = { command[1], "--", request } end
     local _, err = rex.session.new_window{
       layout = rex.layout.block{
         flavor  = terminal .. ".shell",
-        options = { command = { args.command or "claude" }, cwd = (pane.foreground or {}).cwd },
+        options = { command = command, cwd = (pane.foreground or {}).cwd, interactive = true },
       },
     }
     if err ~= nil then error(err, 0) end

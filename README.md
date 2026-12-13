@@ -40,6 +40,6 @@ Notes:
 - `.claude/statusline.sh` is the agent's status line: repository, branch, context use, weekly usage, cost and model. Weekly usage needs a subscription login and appears after the first reply of a session.
 - `.claude/choices.json` holds personal agent choices, such as the model, effort, plugins and notifications. Safety rules and hooks are not part of it: install [ai-context](https://github.com/Jean-PierreGassin/ai-context) for those.
 - `.zshrc` sets `CLAUDE_CODE_FORCE_TERMINAL_IMAGES` in Rex only, so that chats there show full pictures. Other terminals choose by themselves.
-- `.config/rex/init.lua` gives Rex the same `ctrl+a` prefixed split/tab keybinds, plus `ctrl+a`, `a` to open Claude Code in a new tab, in the folder of the current pane.
+- `.config/rex/init.lua` gives Rex the same `ctrl+a` prefixed split/tab keybinds, plus `ctrl+a`, `a` to type a request and start an agent on it in a new tab, in the folder of the current pane. An empty request opens an empty chat.
 - `--yes` needs Git identity env vars during initial setup, with `--setup-git`, or with `--setup-ssh`. On reruns, private key creation also needs `CREATE_SSH_KEYS=1`.
 - zsh is non-optional. The installer will stop if zsh is unavailable and will run `chsh` when your login shell is not zsh.
