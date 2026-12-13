@@ -629,7 +629,8 @@ install_homebrew() {
   sudo_keepalive_pid=$!
 
   homebrew_installer="$(make_temp_file "Homebrew installer" "${TMPDIR:-/tmp}/homebrew-install.XXXXXX")" || {
-    kill "$sudo_keepalive_pid" 2>/dev/null; return 1
+    kill "$sudo_keepalive_pid" 2>/dev/null
+    return 1
   }
   if ! run_quiet "Downloading Homebrew installer..." curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh -o "$homebrew_installer"; then
     rm -f "$homebrew_installer"
