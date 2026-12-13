@@ -17,7 +17,7 @@ SOON='38;2;250;179;135'
 URGENT='1;38;2;243;139;168'
 SYNC='38;2;137;220;235'
 
-IFS=$'\x1f' read -r cwd model_name used ctx_size ctx_tokens total_cost effort <<<"$(jq -r '[
+IFS=$'\x1f' read -r cwd model_name used ctx_size ctx_tokens total_cost effort week_used week_reset <<<"$(jq -r '[
   (.workspace.current_dir // .cwd // ""),
   (.model.display_name // ""),
   (.context_window.used_percentage // "" | tostring),
@@ -25,7 +25,9 @@ IFS=$'\x1f' read -r cwd model_name used ctx_size ctx_tokens total_cost effort <<
   (.context_window.current_usage
     | if type == "object" then [.input_tokens, .cache_creation_input_tokens, .cache_read_input_tokens] | map(. // 0) | add | tostring else "" end),
   (.cost.total_cost_usd // "" | tostring),
-  (.effort.level // "")
+  (.effort.level // ""),
+  ((.rate_limits.seven_day.used_percentage | numbers | round | tostring) // ""),
+  ((.rate_limits.seven_day.resets_at | numbers | strflocaltime("%a")) // "")
 ] | join("\u001f")' <<<"$input")"
 
 separator=" $(paint "$MUTED" '·') "
@@ -106,6 +108,18 @@ if [[ -n "$used" ]]; then
   bar_filled="$(printf '%*s' "$filled" '')"
   bar_empty="$(printf '%*s' "$((12 - filled))" '')"
   parts+=("$(paint "$colour" "${bar_filled// /━}")$(paint "$TRACK" "${bar_empty// /─}") $(paint "$colour" "$used_int%")$note")
+fi
+
+if [[ -n "$week_used" ]]; then
+  colour="$CALM"
+  if [[ "$week_used" -ge 90 ]]; then
+    colour="$URGENT"
+  elif [[ "$week_used" -ge 75 ]]; then
+    colour="$SOON"
+  elif [[ "$week_used" -ge 50 ]]; then
+    colour="$WATCH"
+  fi
+  parts+=("$(paint "$SUBTLE" 'week') $(paint "$colour" "$week_used%")${week_reset:+ $(paint "$MUTED" "↻ $week_reset")}")
 fi
 
 [[ -n "$total_cost" ]] \

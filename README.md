@@ -36,7 +36,7 @@ Notes:
 - `.config/starship.toml` is the Pure preset plus a banner line above the prompt, shown as `repo-name (devbox)` when `.zshrc` detects a `devbox shell`.
 - `.config/wezterm/wezterm.lua` configures WezTerm with JetBrains Mono, Rose Pine, tabs, bell notifications, and pane dimming.
 - `.config/ghostty/config` configures Ghostty with JetBrains Mono, Rose Pine Moon, and `ctrl+a` prefixed split/tab keybinds.
-- `.claude/statusline.sh` is the Claude Code status line: repository, branch, context use, cost and model. It needs `jq`, and `~/.claude/settings.json` has to name it: `"statusLine": {"type": "command", "command": "bash \"$HOME/.claude/statusline.sh\""}`.
+- `.claude/statusline.sh` is the Claude Code status line: repository, branch, context use, weekly usage, cost and model. Weekly usage needs a Claude subscription login and appears after the first reply of a session. It needs `jq`, and `~/.claude/settings.json` has to name it: `"statusLine": {"type": "command", "command": "bash \"$HOME/.claude/statusline.sh\""}`.
 - `.config/rex/init.lua` gives Rex the same `ctrl+a` prefixed split/tab keybinds, plus `ctrl+a`, `a` to open Claude Code in a new tab, in the folder of the current pane.
 - `--yes` needs Git identity env vars during initial setup, with `--setup-git`, or with `--setup-ssh`. On reruns, private key creation also needs `CREATE_SSH_KEYS=1`.
 - zsh is non-optional. The installer will stop if zsh is unavailable and will run `chsh` when your login shell is not zsh.
