@@ -7,10 +7,11 @@
 #   2. Installs required package-manager and tool dependencies
 #      (Homebrew on macOS, apt on Debian/Ubuntu/WSL)
 #   3. Installs the tools these dotfiles assume exist
-#      (zsh, vim, git, starship, nvm)
+#      (zsh, vim, git, jq, starship, nvm)
 #   4. Symlinks native config files into $HOME/.config and keeps
 #      zsh config in $HOME, backing up anything
-#      already there instead of overwriting it
+#      already there instead of overwriting it, and adds the
+#      choices that the agent settings do not hold yet
 #   5. Generates machine-local Git config, offers optional SSH keys,
 #      and sets zsh as the default shell
 #
@@ -32,11 +33,11 @@ BLUE="$(tput setaf 4 2>/dev/null || true)"
 CYAN="$(tput setaf 6 2>/dev/null || true)"
 RESET="$(tput sgr0 2>/dev/null || true)"
 
-step()    { printf "\n%s==>%s %s%s%s\n" "$BLUE$BOLD" "$RESET" "$BOLD" "$1" "$RESET"; }
-info()    { printf "    %s\n" "$1"; }
-ok()      { printf "    %s✓%s %s\n" "$GREEN" "$RESET" "$1"; }
-warn()    { printf "    %s!%s %s\n" "$YELLOW" "$RESET" "$1"; }
-err()     { printf "    %s✗%s %s\n" "$RED" "$RESET" "$1" >&2; }
+step() { printf "\n%s==>%s %s%s%s\n" "$BLUE$BOLD" "$RESET" "$BOLD" "$1" "$RESET"; }
+info() { printf "    %s\n" "$1"; }
+ok() { printf "    %s✓%s %s\n" "$GREEN" "$RESET" "$1"; }
+warn() { printf "    %s!%s %s\n" "$YELLOW" "$RESET" "$1"; }
+err() { printf "    %s✗%s %s\n" "$RED" "$RESET" "$1" >&2; }
 
 run_quiet() {
   local message="$1"
@@ -162,7 +163,7 @@ prompt_optional_path() {
 
   read -r -p "    ${CYAN}>${RESET} ${prompt} (example: ${example}, blank to skip): " value
   case "$value" in
-    skip|Skip|SKIP|none|None|NONE) value="" ;;
+    skip | Skip | SKIP | none | None | NONE) value="" ;;
   esac
 
   printf "%s\n" "$value"
@@ -175,7 +176,7 @@ prompt_optional_dir() {
 
   read -r -p "    ${CYAN}>${RESET} ${prompt} (example: ${example}, blank to skip): " value
   case "$value" in
-    skip|Skip|SKIP|none|None|NONE) value="" ;;
+    skip | Skip | SKIP | none | None | NONE) value="" ;;
   esac
 
   printf "%s\n" "$value"
@@ -277,6 +278,31 @@ backup_existing_path() {
   mkdir -p "$BACKUP_DIR"
   mv "$path" "$BACKUP_DIR/$name"
   backed_up_any=1
+}
+
+add_missing_choices() {
+  local choices="$1"
+  local settings="$2"
+  local merged
+
+  mkdir -p "$(dirname "$settings")"
+  [[ -s "$settings" ]] || printf "{}\n" >"$settings"
+
+  if ! merged="$(jq -s '.[0] * .[1]' "$choices" "$settings" 2>/dev/null)"; then
+    warn "$settings is not valid JSON, left it unchanged"
+    return
+  fi
+
+  if [[ "$(jq -S . <<<"$merged")" == "$(jq -S . "$settings")" ]]; then
+    ok "Agent settings already hold your choices"
+    return
+  fi
+
+  mkdir -p "$BACKUP_DIR"
+  cp -p "$settings" "$BACKUP_DIR/agent-settings.json"
+  backed_up_any=1
+  printf "%s\n" "$merged" >"$settings"
+  ok "Added the missing choices to $settings"
 }
 
 make_temp_file() {
@@ -476,7 +502,7 @@ write_scoped_gitconfig() {
       printf "[core]\n"
       printf "\tsshCommand = %s\n" "$(git_config_double_quote "ssh -i $(shell_double_quote "$ssh_key") -o IdentitiesOnly=yes")"
     fi
-  } > "$config_path"
+  } >"$config_path"
 
   ok "$(display_config_dir "$config_path") generated"
 }
@@ -509,14 +535,14 @@ fi
 
 for arg in "$@"; do
   case "$arg" in
-    -y|--yes) ASSUME_YES=1 ;;
+    -y | --yes) ASSUME_YES=1 ;;
     --verbose) VERBOSE=1 ;;
     --setup-git) SETUP_GIT=1 ;;
     --setup-ssh)
       SETUP_GIT=1
       SETUP_SSH=1
       ;;
-    -h|--help)
+    -h | --help)
       printf '%s\n' \
         "Usage: ./install.sh [-y|--yes] [--verbose] [--setup-git] [--setup-ssh]" \
         "  -y, --yes   Answer yes to ordinary prompts. Git config needs GIT_USER_NAME/GIT_USER_EMAIL; SSH keys need CREATE_SSH_KEYS=1." \
@@ -622,10 +648,16 @@ install_homebrew() {
   # use `sudo -n` internally and never prompt for a password. On a fresh
   # machine with no cached sudo credentials that aborts with "Need sudo
   # access on macOS...", so keep the timestamp alive ourselves.
-  ( while true; do sudo -n -v; sleep 60; done ) 2>/dev/null &
+  (while true; do
+    sudo -n -v
+    sleep 60
+  done) 2>/dev/null &
   sudo_keepalive_pid=$!
 
-  homebrew_installer="$(make_temp_file "Homebrew installer" "${TMPDIR:-/tmp}/homebrew-install.XXXXXX")" || { kill "$sudo_keepalive_pid" 2>/dev/null; return 1; }
+  homebrew_installer="$(make_temp_file "Homebrew installer" "${TMPDIR:-/tmp}/homebrew-install.XXXXXX")" || {
+    kill "$sudo_keepalive_pid" 2>/dev/null
+    return 1
+  }
   if ! run_quiet "Downloading Homebrew installer..." curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh -o "$homebrew_installer"; then
     rm -f "$homebrew_installer"
     kill "$sudo_keepalive_pid" 2>/dev/null
@@ -646,8 +678,8 @@ install_homebrew() {
   ok "Homebrew installed"
 }
 
-BREW_PACKAGES=(zsh vim git starship nvm)
-APT_PACKAGES=(zsh vim-gtk3 git curl build-essential)
+BREW_PACKAGES=(zsh vim git jq starship nvm)
+APT_PACKAGES=(zsh vim-gtk3 git curl jq build-essential)
 
 install_with_brew() {
   install_homebrew
@@ -828,6 +860,8 @@ for file in "${CONFIG_FILES[@]}"; do
   ok "Linked ~/$file -> $src"
 done
 
+add_missing_choices "$SCRIPT_DIR/.claude/choices.json" "$HOME/.claude/settings.json"
+
 retire_legacy_path "$HOME/.gitignore_global" ".gitignore_global" "Git ignore rules live at ~/.config/git/ignore"
 retire_legacy_path "$HOME/.vimrc" ".vimrc" "Vim config lives at ~/.config/vim/vimrc"
 retire_legacy_path "$HOME/.wezterm.lua" ".wezterm.lua" "WezTerm config lives at ~/.config/wezterm/wezterm.lua"
@@ -842,103 +876,103 @@ if [[ "$SETUP_GIT" != "1" ]]; then
   ok "$(display_config_dir "$gitconfig_path") already configured, leaving it unchanged"
   info "Run ./install.sh --setup-git to reconfigure Git."
 else
-git_name="${GIT_USER_NAME:-}"
-git_email="${GIT_USER_EMAIL:-}"
-global_ssh_key=""
-work_dir="${GIT_WORK_DIR:-}"
-personal_dir="${GIT_PERSONAL_DIR:-}"
-work_name="${GIT_WORK_USER_NAME:-}"
-work_email="${GIT_WORK_USER_EMAIL:-}"
-work_ssh_key="${GIT_WORK_SSH_KEY:-}"
-personal_name="${GIT_PERSONAL_USER_NAME:-}"
-personal_email="${GIT_PERSONAL_USER_EMAIL:-}"
-personal_ssh_key="${GIT_PERSONAL_SSH_KEY:-}"
-global_gitconfig_generated=0
+  git_name="${GIT_USER_NAME:-}"
+  git_email="${GIT_USER_EMAIL:-}"
+  global_ssh_key=""
+  work_dir="${GIT_WORK_DIR:-}"
+  personal_dir="${GIT_PERSONAL_DIR:-}"
+  work_name="${GIT_WORK_USER_NAME:-}"
+  work_email="${GIT_WORK_USER_EMAIL:-}"
+  work_ssh_key="${GIT_WORK_SSH_KEY:-}"
+  personal_name="${GIT_PERSONAL_USER_NAME:-}"
+  personal_email="${GIT_PERSONAL_USER_EMAIL:-}"
+  personal_ssh_key="${GIT_PERSONAL_SSH_KEY:-}"
+  global_gitconfig_generated=0
 
-if [[ "${ASSUME_YES:-0}" == "1" ]]; then
-  if [[ -z "$git_name" || -z "$git_email" ]]; then
-    err "GIT_USER_NAME and GIT_USER_EMAIL are required when --yes is passed."
-    exit 1
-  fi
-  if [[ -z "$work_dir" && -z "$personal_dir" ]]; then
-    global_ssh_key="$HOME/.ssh/id_ed25519"
-  fi
-else
-  info "This writes a machine-local ~/.config/git/config with the identity and repo roots you choose."
-  info "Leave work/personal directories blank if this machine only needs one global Git identity."
-  if [[ "$SETUP_SSH" != "1" ]]; then
-    info "SSH key creation is skipped on reruns. Pass --setup-ssh to offer it again."
-  fi
-  git_name="$(prompt_required_value "Git user.name" "$(current_git_config_value user.name)")"
-  git_email="$(prompt_required_value "Git user.email" "$(current_git_config_value user.email)")"
-  work_dir="$(prompt_optional_dir "Work repos directory to use or create" "${work_dir:-~/repos/work}")"
-  if [[ -n "$work_dir" ]]; then
-    work_name="$(prompt_required_value "Work Git user.name" "${work_name:-$git_name}")"
-    work_email="$(prompt_required_value "Work Git user.email (example: you@company.com)" "$work_email")"
-    work_ssh_key="$(prompt_optional_path "Work SSH key path" "${work_ssh_key:-~/.ssh/id_ed25519_work}")"
-  fi
-  personal_dir="$(prompt_optional_dir "Personal repos directory to use or create" "${personal_dir:-~/repos/personal}")"
-  if [[ -n "$personal_dir" ]]; then
-    personal_name="$(prompt_required_value "Personal Git user.name" "${personal_name:-$git_name}")"
-    personal_email="$(prompt_required_value "Personal Git user.email (example: you@gmail.com)" "${personal_email:-$git_email}")"
-    personal_ssh_key="$(prompt_optional_path "Personal SSH key path" "${personal_ssh_key:-~/.ssh/id_ed25519_personal}")"
-  fi
-  if [[ -z "$work_dir" && -z "$personal_dir" ]]; then
-    if [[ "$SETUP_SSH" == "1" ]] && confirm "Create/check standard global SSH key ~/.ssh/id_ed25519?"; then
-      global_ssh_key="$HOME/.ssh/id_ed25519"
-    elif [[ -e "$HOME/.ssh/id_ed25519" || -L "$HOME/.ssh/id_ed25519" ]]; then
+  if [[ "${ASSUME_YES:-0}" == "1" ]]; then
+    if [[ -z "$git_name" || -z "$git_email" ]]; then
+      err "GIT_USER_NAME and GIT_USER_EMAIL are required when --yes is passed."
+      exit 1
+    fi
+    if [[ -z "$work_dir" && -z "$personal_dir" ]]; then
       global_ssh_key="$HOME/.ssh/id_ed25519"
     fi
-  fi
-fi
-
-if [[ -n "$git_name" && -n "$git_email" ]]; then
-  work_dir="$(normalize_config_dir "$work_dir")"
-  personal_dir="$(normalize_config_dir "$personal_dir")"
-  global_ssh_key="$(normalize_path "$global_ssh_key")"
-  work_ssh_key="$(normalize_path "$work_ssh_key")"
-  personal_ssh_key="$(normalize_path "$personal_ssh_key")"
-
-  if [[ -n "$work_dir" && -n "$personal_dir" && "$work_dir" == "$personal_dir" ]]; then
-    warn "Work and personal repo directories resolve to the same path. Skipping personal scoped Git config."
-    personal_dir=""
-  fi
-
-  if [[ -n "$work_dir" && ( -z "$work_name" || -z "$work_email" ) ]]; then
-    warn "Skipping work Git config because work user.name and user.email are required."
-    work_dir=""
-  fi
-
-  if [[ -n "$personal_dir" && ( -z "$personal_name" || -z "$personal_email" ) ]]; then
-    warn "Skipping personal Git config because personal user.name and user.email are required."
-    personal_dir=""
-  fi
-
-  if prepare_generated_file "$gitconfig_path" ".config-git-config" "Replace existing ~/.config/git/config with a generated config using these values?"; then
-    if [[ -n "$work_dir" || -n "$personal_dir" ]]; then
-      global_ssh_key=""
-    else
-      prepare_ssh_key "global" "$global_ssh_key" "$git_email" || global_ssh_key=""
-    fi
-
-    render_global_gitconfig "$git_name" "$git_email" "$work_dir" "$personal_dir" > "$gitconfig_path"
-
-    ok "$(display_config_dir "$gitconfig_path") generated"
-    retire_legacy_path "$HOME/.gitconfig" ".gitconfig" "global Git config lives at ~/.config/git/config"
-    global_gitconfig_generated=1
   else
-    warn "Skipping ~/.config/git/config generation"
+    info "This writes a machine-local ~/.config/git/config with the identity and repo roots you choose."
+    info "Leave work/personal directories blank if this machine only needs one global Git identity."
+    if [[ "$SETUP_SSH" != "1" ]]; then
+      info "SSH key creation is skipped on reruns. Pass --setup-ssh to offer it again."
+    fi
+    git_name="$(prompt_required_value "Git user.name" "$(current_git_config_value user.name)")"
+    git_email="$(prompt_required_value "Git user.email" "$(current_git_config_value user.email)")"
+    work_dir="$(prompt_optional_dir "Work repos directory to use or create" "${work_dir:-~/repos/work}")"
+    if [[ -n "$work_dir" ]]; then
+      work_name="$(prompt_required_value "Work Git user.name" "${work_name:-$git_name}")"
+      work_email="$(prompt_required_value "Work Git user.email (example: you@company.com)" "$work_email")"
+      work_ssh_key="$(prompt_optional_path "Work SSH key path" "${work_ssh_key:-~/.ssh/id_ed25519_work}")"
+    fi
+    personal_dir="$(prompt_optional_dir "Personal repos directory to use or create" "${personal_dir:-~/repos/personal}")"
+    if [[ -n "$personal_dir" ]]; then
+      personal_name="$(prompt_required_value "Personal Git user.name" "${personal_name:-$git_name}")"
+      personal_email="$(prompt_required_value "Personal Git user.email (example: you@gmail.com)" "${personal_email:-$git_email}")"
+      personal_ssh_key="$(prompt_optional_path "Personal SSH key path" "${personal_ssh_key:-~/.ssh/id_ed25519_personal}")"
+    fi
+    if [[ -z "$work_dir" && -z "$personal_dir" ]]; then
+      if [[ "$SETUP_SSH" == "1" ]] && confirm "Create/check standard global SSH key ~/.ssh/id_ed25519?"; then
+        global_ssh_key="$HOME/.ssh/id_ed25519"
+      elif [[ -e "$HOME/.ssh/id_ed25519" || -L "$HOME/.ssh/id_ed25519" ]]; then
+        global_ssh_key="$HOME/.ssh/id_ed25519"
+      fi
+    fi
   fi
 
-  if [[ "$global_gitconfig_generated" == "1" ]]; then
-    write_scoped_gitconfig "work" "$work_dir" "$work_name" "$work_email" "$work_ssh_key"
-    write_scoped_gitconfig "personal" "$personal_dir" "$personal_name" "$personal_email" "$personal_ssh_key"
-  elif [[ -n "$work_dir" || -n "$personal_dir" ]]; then
-    warn "Skipping scoped Git configs because ~/.config/git/config was not generated."
+  if [[ -n "$git_name" && -n "$git_email" ]]; then
+    work_dir="$(normalize_config_dir "$work_dir")"
+    personal_dir="$(normalize_config_dir "$personal_dir")"
+    global_ssh_key="$(normalize_path "$global_ssh_key")"
+    work_ssh_key="$(normalize_path "$work_ssh_key")"
+    personal_ssh_key="$(normalize_path "$personal_ssh_key")"
+
+    if [[ -n "$work_dir" && -n "$personal_dir" && "$work_dir" == "$personal_dir" ]]; then
+      warn "Work and personal repo directories resolve to the same path. Skipping personal scoped Git config."
+      personal_dir=""
+    fi
+
+    if [[ -n "$work_dir" && (-z "$work_name" || -z "$work_email") ]]; then
+      warn "Skipping work Git config because work user.name and user.email are required."
+      work_dir=""
+    fi
+
+    if [[ -n "$personal_dir" && (-z "$personal_name" || -z "$personal_email") ]]; then
+      warn "Skipping personal Git config because personal user.name and user.email are required."
+      personal_dir=""
+    fi
+
+    if prepare_generated_file "$gitconfig_path" ".config-git-config" "Replace existing ~/.config/git/config with a generated config using these values?"; then
+      if [[ -n "$work_dir" || -n "$personal_dir" ]]; then
+        global_ssh_key=""
+      else
+        prepare_ssh_key "global" "$global_ssh_key" "$git_email" || global_ssh_key=""
+      fi
+
+      render_global_gitconfig "$git_name" "$git_email" "$work_dir" "$personal_dir" >"$gitconfig_path"
+
+      ok "$(display_config_dir "$gitconfig_path") generated"
+      retire_legacy_path "$HOME/.gitconfig" ".gitconfig" "global Git config lives at ~/.config/git/config"
+      global_gitconfig_generated=1
+    else
+      warn "Skipping ~/.config/git/config generation"
+    fi
+
+    if [[ "$global_gitconfig_generated" == "1" ]]; then
+      write_scoped_gitconfig "work" "$work_dir" "$work_name" "$work_email" "$work_ssh_key"
+      write_scoped_gitconfig "personal" "$personal_dir" "$personal_name" "$personal_email" "$personal_ssh_key"
+    elif [[ -n "$work_dir" || -n "$personal_dir" ]]; then
+      warn "Skipping scoped Git configs because ~/.config/git/config was not generated."
+    fi
+  else
+    warn "Skipping ~/.config/git/config generation because git user.name and user.email are required."
   fi
-else
-  warn "Skipping ~/.config/git/config generation because git user.name and user.email are required."
-fi
 fi
 
 step "Login shell"
