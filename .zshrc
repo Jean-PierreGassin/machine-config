@@ -115,6 +115,9 @@ esac
 # --- Misc env --------------------------------------------------------------------
 export CURRENT_UID="${UID}:${GID}"
 
+# --- Agent pictures --------------------------------------------------
+[[ "$TERM_PROGRAM" == rex ]] && export CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1
+
 # --- Claude Code shell compatibility ---------------------------------------------
 # Claude Code writes bash-style commands, and zsh defaults trip them up: an
 # unmatched `?`, `*` or `[...]` in a URL or ref aborts with "no matches found",
