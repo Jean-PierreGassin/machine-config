@@ -35,3 +35,19 @@ rex.bind("ctrl+a>6", "client.tab.goto", { index = 6 })
 rex.bind("ctrl+a>7", "client.tab.goto", { index = 7 })
 rex.bind("ctrl+a>8", "client.tab.goto", { index = 8 })
 rex.bind("ctrl+a>9", "client.tab.goto", { index = 9 })
+
+rex.action{
+  name  = "new_agent",
+  title = "New Agent",
+  args  = { command = "string?" },
+  run   = function(ctx, args)
+    local _, err = rex.session.new_window{
+      layout = rex.layout.block{
+        flavor  = "com.superlogical.terminal.shell",
+        options = { command = { args.command or "claude" }, cwd = os.getenv("HOME") .. "/repos" },
+      },
+    }
+    if err ~= nil then error(err, 0) end
+  end,
+}
+rex.bind("ctrl+a>a", "new_agent")
