@@ -54,7 +54,7 @@ rex.action{
     local _, err = rex.session.new_window{
       layout = rex.layout.block{
         flavor  = terminal .. ".shell",
-        options = { command = command, cwd = (pane.foreground or {}).cwd },
+        options = { command = command, cwd = (pane.foreground or {}).cwd, interactive = true },
       },
     }
     if err ~= nil then error(err, 0) end
