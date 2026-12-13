@@ -279,6 +279,31 @@ backup_existing_path() {
   backed_up_any=1
 }
 
+add_missing_choices() {
+  local choices="$1"
+  local settings="$2"
+  local merged
+
+  mkdir -p "$(dirname "$settings")"
+  [[ -s "$settings" ]] || printf "{}\n" >"$settings"
+
+  if ! merged="$(jq -s '.[0] * .[1]' "$choices" "$settings" 2>/dev/null)"; then
+    warn "$settings is not valid JSON, left it unchanged"
+    return
+  fi
+
+  if [[ "$(jq -S . <<<"$merged")" == "$(jq -S . "$settings")" ]]; then
+    ok "Agent settings already hold your choices"
+    return
+  fi
+
+  mkdir -p "$BACKUP_DIR"
+  cp -p "$settings" "$BACKUP_DIR/agent-settings.json"
+  backed_up_any=1
+  printf "%s\n" "$merged" >"$settings"
+  ok "Added the missing choices to $settings"
+}
+
 make_temp_file() {
   local label="$1"
   local template="$2"
@@ -652,8 +677,8 @@ install_homebrew() {
   ok "Homebrew installed"
 }
 
-BREW_PACKAGES=(zsh vim git starship nvm)
-APT_PACKAGES=(zsh vim-gtk3 git curl build-essential)
+BREW_PACKAGES=(zsh vim git jq starship nvm)
+APT_PACKAGES=(zsh vim-gtk3 git curl jq build-essential)
 
 install_with_brew() {
   install_homebrew
@@ -833,6 +858,8 @@ for file in "${CONFIG_FILES[@]}"; do
   ln -s "$src" "$dest"
   ok "Linked ~/$file -> $src"
 done
+
+add_missing_choices "$SCRIPT_DIR/.claude/choices.json" "$HOME/.claude/settings.json"
 
 retire_legacy_path "$HOME/.gitignore_global" ".gitignore_global" "Git ignore rules live at ~/.config/git/ignore"
 retire_legacy_path "$HOME/.vimrc" ".vimrc" "Vim config lives at ~/.config/vim/vimrc"

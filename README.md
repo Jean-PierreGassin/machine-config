@@ -18,9 +18,10 @@ cd ~/repos/machine-config
 
 This will:
 - Install Homebrew (macOS) or use apt (Linux/WSL)
-- Install zsh, vim, git, starship, and nvm
+- Install zsh, vim, git, jq, starship, and nvm
 - Check for a Nerd Font and warn when the prompt glyphs have nothing to render with
 - Symlink native config files into `~/.config`, `~/.zshrc` into `$HOME`, and the status line into `~/.claude`
+- Add the choices in `.claude/choices.json` to the agent's settings, and keep every setting that is already there
 - Generate `~/.config/git/config` from your prompted identity, with optional work/personal repo overrides
 - Offer to create missing SSH keys during initial setup, print public keys to copy, and never overwrite existing keys
 - Require zsh and set it as your login shell when needed
@@ -36,7 +37,9 @@ Notes:
 - `.config/starship.toml` is the Pure preset plus a banner line above the prompt, shown as `repo-name (devbox)` when `.zshrc` detects a `devbox shell`.
 - `.config/wezterm/wezterm.lua` configures WezTerm with JetBrains Mono, Rose Pine, tabs, bell notifications, and pane dimming.
 - `.config/ghostty/config` configures Ghostty with JetBrains Mono, Rose Pine Moon, and `ctrl+a` prefixed split/tab keybinds.
-- `.claude/statusline.sh` is the Claude Code status line: repository, branch, context use, weekly usage, cost and model. Weekly usage needs a Claude subscription login and appears after the first reply of a session. It needs `jq`, and `~/.claude/settings.json` has to name it: `"statusLine": {"type": "command", "command": "bash \"$HOME/.claude/statusline.sh\""}`.
+- `.claude/statusline.sh` is the agent's status line: repository, branch, context use, weekly usage, cost and model. Weekly usage needs a subscription login and appears after the first reply of a session.
+- `.claude/choices.json` holds personal agent choices, such as the model, effort, plugins and notifications. Safety rules and hooks come from ai-context.
+- `.zshrc` turns on full pictures for the agent in Rex only. Other terminals choose by themselves.
 - `.config/rex/init.lua` gives Rex the same `ctrl+a` prefixed split/tab keybinds, plus `ctrl+a`, `a` to open Claude Code in a new tab, in the folder of the current pane.
 - `--yes` needs Git identity env vars during initial setup, with `--setup-git`, or with `--setup-ssh`. On reruns, private key creation also needs `CREATE_SSH_KEYS=1`.
 - zsh is non-optional. The installer will stop if zsh is unavailable and will run `chsh` when your login shell is not zsh.
