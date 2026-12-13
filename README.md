@@ -21,7 +21,7 @@ This will:
 - Install zsh, vim, git, jq, starship, and nvm
 - Check for a Nerd Font and warn when the prompt glyphs have nothing to render with
 - Symlink native config files into `~/.config`, `~/.zshrc` into `$HOME`, and the status line into `~/.claude`
-- Add the choices in `.claude/choices.json` to the agent's settings, and keep every setting that is already there
+- Add the choices in `.claude/choices.json` to `~/.claude/settings.json`, and keep every setting that is already there
 - Generate `~/.config/git/config` from your prompted identity, with optional work/personal repo overrides
 - Offer to create missing SSH keys during initial setup, print public keys to copy, and never overwrite existing keys
 - Require zsh and set it as your login shell when needed
@@ -38,8 +38,8 @@ Notes:
 - `.config/wezterm/wezterm.lua` configures WezTerm with JetBrains Mono, Rose Pine, tabs, bell notifications, and pane dimming.
 - `.config/ghostty/config` configures Ghostty with JetBrains Mono, Rose Pine Moon, and `ctrl+a` prefixed split/tab keybinds.
 - `.claude/statusline.sh` is the agent's status line: repository, branch, context use, weekly usage, cost and model. Weekly usage needs a subscription login and appears after the first reply of a session.
-- `.claude/choices.json` holds personal agent choices, such as the model, effort, plugins and notifications. Safety rules and hooks come from ai-context.
-- `.zshrc` turns on full pictures for the agent in Rex only. Other terminals choose by themselves.
+- `.claude/choices.json` holds personal agent choices, such as the model, effort, plugins and notifications. Safety rules and hooks are not part of it: install [ai-context](https://github.com/Jean-PierreGassin/ai-context) for those.
+- `.zshrc` sets `CLAUDE_CODE_FORCE_TERMINAL_IMAGES` in Rex only, so that chats there show full pictures. Other terminals choose by themselves.
 - `.config/rex/init.lua` gives Rex the same `ctrl+a` prefixed split/tab keybinds, plus `ctrl+a`, `a` to open Claude Code in a new tab, in the folder of the current pane.
 - `--yes` needs Git identity env vars during initial setup, with `--setup-git`, or with `--setup-ssh`. On reruns, private key creation also needs `CREATE_SSH_KEYS=1`.
 - zsh is non-optional. The installer will stop if zsh is unavailable and will run `chsh` when your login shell is not zsh.

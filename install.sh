@@ -7,10 +7,11 @@
 #   2. Installs required package-manager and tool dependencies
 #      (Homebrew on macOS, apt on Debian/Ubuntu/WSL)
 #   3. Installs the tools these dotfiles assume exist
-#      (zsh, vim, git, starship, nvm)
+#      (zsh, vim, git, jq, starship, nvm)
 #   4. Symlinks native config files into $HOME/.config and keeps
 #      zsh config in $HOME, backing up anything
-#      already there instead of overwriting it
+#      already there instead of overwriting it, and adds the
+#      choices that the agent settings do not hold yet
 #   5. Generates machine-local Git config, offers optional SSH keys,
 #      and sets zsh as the default shell
 #
