@@ -36,6 +36,18 @@ rex.bind("ctrl+a>7", "client.tab.goto", { index = 7 })
 rex.bind("ctrl+a>8", "client.tab.goto", { index = 8 })
 rex.bind("ctrl+a>9", "client.tab.goto", { index = 9 })
 
+local function code_folder(home)
+  local file = io.open(home .. "/.config/rex/code-folder")
+  local named = file and file:read("*l")
+  if file then file:close() end
+  named = named and named:match("^%s*(.-)%s*$"):gsub("^~", home)
+  for _, folder in ipairs({ named or "", home .. "/repos" }) do
+    local found = folder ~= "" and io.open(folder .. "/.")
+    if found then found:close() return folder end
+  end
+  return home
+end
+
 rex.action{
   name  = "new_agent",
   title = "New Agent",
@@ -51,10 +63,12 @@ rex.action{
     if request == nil then error("No text box: " .. tostring(why), 0) end
     local command = { args.command or "claude" }
     if request:match("%S") then command = { command[1], "--", request } end
+    local home, cwd = os.getenv("HOME"), (pane.foreground or {}).cwd
+    if home and (cwd == nil or cwd:gsub("/$", "") == home) then cwd = code_folder(home) end
     local _, err = rex.session.new_window{
       layout = rex.layout.block{
         flavor  = terminal .. ".shell",
-        options = { command = command, cwd = (pane.foreground or {}).cwd, interactive = true },
+        options = { command = command, cwd = cwd, interactive = true },
       },
     }
     if err ~= nil then error(err, 0) end
